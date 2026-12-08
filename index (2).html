@@ -131,7 +131,16 @@ async function save(ll){const f=$('#file').files[0],title=$('#title').value.trim
  try{const path=`${me.id}/${crypto.randomUUID()}.jpg`;
   let r=await sb.storage.from('photos').upload(path,await shrink(f),{contentType:'image/jpeg'});if(r.error)throw r.error;
   const vis=$('#vis').value;
-  r=await sb.from('photos').insert({title,taken_on:$('#date').value||null,comment:$('#com').value,lat:ll.lat,lng:ll.lng,image_path:path,visibility:vis}).select().single();if(r.error)throw r.error;
+  r=await sb.from('photos').insert({
+  title,
+  taken_on:$('#date').value||null,
+  comment:$('#com').value,
+  lat:ll.lat,
+  lng:ll.lng,
+  image_path:path,
+  visibility:vis
+});
+if(r.error)throw r.error;
   if(vis==='shared'){const ids=[...document.querySelectorAll('.fc:checked')].map(x=>x.value);
    if(ids.length){const s=await sb.from('photo_shares').insert(ids.map(i=>({photo_id:r.data.id,friend_id:i})));if(s.error)throw s.error}}
   closeM();toast('Souvenir enregistré ✔');loadPhotos()}
