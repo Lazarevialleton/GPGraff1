@@ -33,7 +33,7 @@ button{cursor:pointer;background:#1d4ed8;border:0}button.sec{background:#1e293b}
 </div>
 <div id="map"></div>
 <div class="bar"><input id="q" placeholder="🔍 Rechercher une adresse"><button id="go">OK</button></div>
-<div class="side"><button id="north" title="Remettre droit">🧭</button><button id="friendsBtn" title="Amis">👥</button></div>
+<div class="side"><button id="north" title="Remettre droit">🧭</button><button id="labBtn" title="Noms des lieux">🏷️</button><button id="friendsBtn" title="Amis">👥</button></div>
 <button id="mode" class="sec">📷 Tout</button>
 <button id="addHere">＋ Ajouter un souvenir ici</button>
 <div id="toast"></div>
@@ -65,8 +65,8 @@ async function init(){const{data:{session}}=await sb.auth.getSession();if(!sessi
 function buildMap(){
  map=new maplibregl.Map({container:'map',center:[2.4,46.6],zoom:1.7,maxPitch:70,style:{version:8,
   glyphs:'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',projection:{type:'globe'},
-  sources:{sat:{type:'raster',tileSize:256,maxzoom:19,attribution:'Imagery © Esri',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']}},
-  layers:[{id:'bg',type:'background',paint:{'background-color':'#0b1220'}},{id:'sat',type:'raster',source:'sat'}]}});
+  sources:{lab:{type:'raster',tileSize:256,maxzoom:19,attribution:'Labels © Esri',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']},sat:{type:'raster',tileSize:256,maxzoom:19,attribution:'Imagery © Esri',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']}},
+  layers:[{id:'bg',type:'background',paint:{'background-color':'#0b1220'}},{id:'sat',type:'raster',source:'sat'},{id:'lab',type:'raster',source:'lab'}]}});
  map.on('load',()=>{
   map.addSource('ph',{type:'geojson',data:{type:'FeatureCollection',features:[]},cluster:true,clusterRadius:45,clusterMaxZoom:18});
   map.addLayer({id:'cl',type:'circle',source:'ph',filter:['has','point_count'],paint:{'circle-color':'#1d4ed8','circle-radius':['step',['get','point_count'],18,10,24,50,30],'circle-stroke-width':3,'circle-stroke-color':'#fff'}});
@@ -92,11 +92,13 @@ function refresh(){if(!map||!map.getSource('ph'))return;
 async function loadPhotos(){const{data,error}=await sb.from('photos').select('*,profiles(username)').order('created_at',{ascending:false});if(error)return toast(error.message);photos=data;refresh()}
 $('#mode').onclick=()=>{mode=(mode+1)%4;$('#mode').textContent=MODES[mode];refresh()};
 $('#north').onclick=()=>map&&map.easeTo({bearing:0,pitch:0,duration:800});
+$('#labBtn').onclick=()=>{if(!map)return;const h=map.getLayoutProperty('lab','visibility')==='none';map.setLayoutProperty('lab','visibility',h?'visible':'none')};
 $('#go').onclick=search;$('#q').onkeydown=e=>e.key==='Enter'&&search();
 async function search(){const q=$('#q').value.trim();if(!q||!map)return;
- try{const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q))).json();
+ try{const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fr&q='+encodeURIComponent(q))).json();
   if(!r.length)return toast('Adresse introuvable');searchPt={lng:+r[0].lon,lat:+r[0].lat};
-  map.flyTo({center:[searchPt.lng,searchPt.lat],zoom:17,duration:2500});
+  const bb=(r[0].boundingbox||[]).map(Number),big=bb.length&&Math.max(bb[1]-bb[0],bb[3]-bb[2])>0.01;
+  if(big)map.fitBounds([[bb[2],bb[0]],[bb[3],bb[1]]],{padding:40,maxZoom:16,duration:2500});else map.flyTo({center:[searchPt.lng,searchPt.lat],zoom:17,duration:2500});
   marker&&marker.remove();marker=new maplibregl.Marker({color:'#ef4444'}).setLngLat([searchPt.lng,searchPt.lat]).addTo(map);$('#addHere').style.display='block'}
  catch{toast('Recherche impossible')}}
 $('#addHere').onclick=()=>openForm(searchPt);
