@@ -38,7 +38,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_im6UpkIsuVwx_mGhvMJXrw_GYH84dDY";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,profile=null,map=null,draft=null,draftMarker=null,markers=[],friendRows=[],currentPhotos=[];
-const BUCKET="memories";
+const BUCKET = "photos";
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',3300)}
 function setMsg(id,t,bad=false){$(id).textContent=t;$(id).className=bad?'error':'muted'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -111,7 +111,11 @@ async function saveMemory(){
   let result=id?await sb.from('photos').update(payload).eq('id',id).select().single():await sb.from('photos').insert({...payload,image_path:imagePath||''}).select().single();
   if(result.error)throw result.error;const photo=result.data;
   if(!id&&files.length){const rows=[];for(let i=0;i<files.length;i++){let path=imagePath;if(i>0){const f=files[i];path=`${user.id}/${crypto.randomUUID()}.${f.type.split('/')[1]}`;const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type});if(up.error)throw up.error}rows.push({photo_id:photo.id,image_path:path,sort_order:i})}const ins=await sb.from('memory_images').insert(rows);if(ins.error)throw ins.error}
-  if(visibility==='friends'){await sb.from('photo_shares').delete().eq('photo_id',photo.id);const ids=[...$('shareFriends').querySelectorAll('input:checked')].map(x=>x.value);if(ids.length){const sh=await sb.from('photo_shares').insert(ids.map(friend_id=>({photo_id:photo.id,friend_id})));if(sh.error)throw sh.error}}
+  if(visibility==='friends'){await sb.from('photo_shares').delete().eq('photo_id',photo.id);const ids=[...$('shareFriends').querySelectorAll('input:checked')].map(x=>x.value);if(ids.length){const sh=await sb.from('photo_shares').insert(ids.map(friend_id=>({
+  photo_id:photo.id,
+  friend_id,
+  user_id:user.id
+})));if(sh.error)throw sh.error}}
   closeMemory();toast(id?'Souvenir modifié':'Souvenir enregistré');await loadPhotos();await loadGallery();
  }catch(e){setMsg('memMsg',e.message||'Erreur pendant l’enregistrement.',true)}finally{$('saveMemory').disabled=false}
 }
