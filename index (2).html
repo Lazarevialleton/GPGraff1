@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071426"><meta name="description" content="GPGraff — tes souvenirs sur le globe">
+<link rel="manifest" href="./manifest.json"><title>GPGraff — Souvenirs du monde</title>
+<link rel="icon" href="./icon-192.png">
+<link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061326;--panel:#0d2038;--panel2:#132b48;--line:#28425e;--text:#edf5ff;--muted:#a9bdd3;--blue:#63b7ff;--green:#69d5a3;--danger:#ff8c9a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#17365a 0,#071426 48%,#030914 100%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:#173554;color:var(--text)}button.primary{background:#1769a8;border-color:#318bd0}button.danger{background:#5b2635;border-color:#884354}button:disabled{opacity:.5;cursor:not-allowed}input,textarea,select{background:#07182b;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px;width:100%}textarea{min-height:76px;resize:vertical}header{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #28425e88;background:#071426eF;position:relative;z-index:5}.brand{display:flex;align-items:center;gap:9px;font-weight:850;font-size:20px}.brand img{width:37px;height:37px}main{height:calc(100vh - 62px);min-height:520px;position:relative}#map{position:absolute;inset:0}.toolbar{position:absolute;z-index:3;top:12px;left:12px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100% - 24px)}.toolbar input{width:min(260px,48vw)}.panel{background:#0b1c31ed;border:1px solid #35516f;border-radius:16px;padding:14px;box-shadow:0 18px 55px #0008;backdrop-filter:blur(14px)}.auth{position:absolute;z-index:10;inset:0;display:grid;place-items:center;padding:16px;background:#030914dd}.auth .panel{width:min(430px,100%)}.hidden{display:none!important}.side{position:absolute;z-index:4;right:12px;top:12px;width:min(370px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.nav button{padding:9px 5px}.section{display:none}.section.active{display:block}.muted{color:var(--muted);font-size:13px}.stack{display:grid;gap:9px}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0;flex:1}.memory{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#0a1a2c}.memory img{width:100%;max-height:180px;object-fit:cover;border-radius:9px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:12px;color:var(--muted);margin:2px}.notice{padding:9px;border-radius:10px;background:#122d48;color:#cfe7ff;font-size:13px}.error{color:#ffb5b5}.ok{color:#8fe0b8}.modal{position:fixed;z-index:20;inset:0;background:#000a;display:grid;place-items:center;padding:14px}.modal .panel{width:min(560px,100%);max-height:92vh;overflow:auto}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.actions>*{flex:0 1 auto}.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.thumbs img{height:90px;object-fit:cover}.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#183c5b}.maplibregl-popup-content{background:#0b1c31;color:#edf5ff;border:1px solid #35516f;border-radius:10px}.maplibregl-popup-close-button{color:white}.small{font-size:12px}.tabsline{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tabsline button{font-size:12px;padding:7px}.field{display:grid;gap:5px}.field label{font-size:13px;color:var(--muted)}.badge{font-size:11px;border:1px solid #45617c;border-radius:20px;padding:2px 7px}.feed-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.feed-actions button{font-size:12px;padding:7px 9px}.friendrow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #29415b;padding:9px 0}.footerhint{font-size:11px;color:#90a9c2;margin-top:8px}
+@media(max-width:700px){main{height:calc(100dvh - 62px);min-height:480px}.side{top:auto;bottom:9px;left:9px;right:9px;width:auto;max-height:48vh}.toolbar{top:8px}.toolbar input{width:145px}.brand{font-size:18px}}
+</style></head>
+<body>
+<header><div class="brand"><img src="./icon-192.png" alt=""><span>GPGraff</span></div><div class="row" style="flex:0;gap:7px"><span id="who" class="muted"></span><button id="logout" class="hidden">Quitter</button></div></header>
+<main><div id="map"></div>
+<div class="toolbar"><input id="placeSearch" placeholder="Rechercher un lieu…"><button id="searchBtn">⌕</button><button id="newMemory" class="primary">＋ Souvenir</button><button id="compass" title="Réinitialiser la vue">🧭</button></div>
+<aside id="appPanel" class="side panel hidden">
+ <div class="row"><strong id="panelTitle">Explorer</strong><select id="mapFilter"><option value="all">Public + mes privés</option><option value="friends">Amis</option><option value="mine">Les miens</option></select></div>
+ <div class="nav"><button data-tab="feed">🌍 Globe</button><button data-tab="friends">👥 Amis</button><button data-tab="notifications">🔔 Alertes</button><button data-tab="gallery">🖼 Galerie</button><button data-tab="profile">👤 Profil</button><button data-tab="settings">⚙ Réglages</button></div>
+ <section id="tab-feed" class="section active"><div id="feed" class="muted">Chargement…</div></section>
+ <section id="tab-friends" class="section stack"><strong>Ajouter un ami</strong><div class="row"><input id="friendUsername" placeholder="Pseudonyme exact"><button id="sendFriend">Envoyer</button></div><div id="friendRequests"></div><strong>Mes amis</strong><div id="friends"></div></section>
+ <section id="tab-notifications" class="section"><div class="row"><strong>Notifications</strong><button id="readAll">Tout lire</button></div><div id="notifications"></div><button id="enablePush">Activer les notifications de l'appareil</button><p class="footerhint">Les notifications push nécessitent une configuration serveur supplémentaire et l'autorisation de ton appareil.</p></section>
+ <section id="tab-gallery" class="section"><strong>Ma galerie</strong><div id="gallery"></div></section>
+ <section id="tab-profile" class="section stack"><div class="row"><img id="avatarPreview" class="avatar" alt="Avatar"><div><strong id="profileName"></strong><div id="profileCounts" class="muted"></div></div></div><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"><input id="profileBio" maxlength="300" placeholder="Ta bio"><button id="saveProfile">Enregistrer mon profil</button><div class="notice">Ton pseudonyme est unique et visible par les autres membres.</div></section>
+ <section id="tab-settings" class="section stack"><strong>Paramètres du compte</strong><button id="exportData">Exporter mes souvenirs (JSON)</button><button id="deleteAccount" class="danger">Demander la suppression de mon compte</button><p class="footerhint">L’export actuel contient les lignes de tes souvenirs, pas les fichiers photo ni toutes les données du compte. La suppression complète dépend de la fonction Edge côté serveur.</p></section>
+</aside>
+<div id="auth" class="auth"><div class="panel stack"><h1 style="margin:0">🌍 GPGraff</h1><p class="muted">Tes souvenirs, placés sur le globe. Connecte-toi ou crée ton compte.</p><input id="email" type="email" autocomplete="email" placeholder="Adresse e-mail"><input id="password" type="password" autocomplete="current-password" placeholder="Mot de passe (8 caractères minimum)"><input id="username" maxlength="20" placeholder="Pseudonyme pour l'inscription"><div class="row"><button id="login" class="primary">Connexion</button><button id="signup">Créer un compte</button></div><button id="reset">Mot de passe oublié</button><div id="authMsg" class="muted" aria-live="polite"></div><p class="footerhint">Évite de publier une position qui révèle ton domicile ou tes habitudes.</p></div></div>
+</main>
+<div id="memoryModal" class="modal hidden"><div class="panel stack"><div class="row"><strong id="memoryModalTitle">Créer un souvenir</strong><button id="closeMemory" style="flex:0">✕</button></div><input id="memoryId" type="hidden"><div class="field"><label>Titre</label><input id="memTitle" maxlength="100" placeholder="Titre du souvenir"></div><div class="field"><label>Commentaire</label><textarea id="memComment" maxlength="2000" placeholder="Raconte ce moment…"></textarea></div><div class="row"><div class="field"><label>Date</label><input id="memDate" type="date"></div><div class="field"><label>Photos (jusqu'à 6)</label><input id="memFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></div></div><div class="field"><label>Visibilité</label><select id="memVisibility"><option value="private">🔵 Privé — moi seul</option><option value="public">⚪ Public — membres connectés</option><option value="friends">🟢 Amis choisis</option></select></div><div id="shareChooser" class="field hidden"><label>Partager avec ces amis (sélection multiple)</label><div id="shareFriends" class="stack"></div></div><div class="row"><div class="field"><label>Précision</label><select id="memPrecision"><option value="approximate">Approximative (coordonnées arrondies)</option><option value="exact">Exacte</option></select></div><div class="field"><label>Coordonnées</label><span id="coords" class="muted">Choisis un point sur le globe</span></div></div><div class="notice">En mode approximatif, les coordonnées enregistrées sont arrondies. En mode exact, la position précise peut être visible selon les règles d’accès. N’indique pas ton domicile.</div><div class="actions"><button id="cancelMemory">Annuler</button><button id="saveMemory" class="primary">Enregistrer</button></div><div id="memMsg" class="muted"></div></div></div>
+<div id="detailModal" class="modal hidden"><div class="panel stack"><div class="row"><strong id="detailTitle">Souvenir</strong><button id="closeDetail" style="flex:0">✕</button></div><div id="detailBody"></div><div id="detailActions" class="feed-actions"></div></div></div>
+<div id="toast" style="position:fixed;z-index:40;bottom:14px;left:50%;transform:translateX(-50%);background:#163b5d;padding:10px 16px;border-radius:12px;display:none;max-width:90vw"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script>
+/* Clé publishable publique seulement. Ne jamais placer service_role dans le navigateur. */
+const SUPABASE_URL="https://qlokfvskolbaqlcjzfbt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_im6UpkIsuVwx_mGhvMJXrw_GYH84dDY";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+let user=null,profile=null,map=null,draft=null,draftMarker=null,markers=[],friendRows=[],currentPhotos=[];
+const BUCKET="photos";
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',3300)}
+function setMsg(id,t,bad=false){$(id).textContent=t;$(id).className=bad?'error':'muted'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function visibilityLabel(v){return v==='public'?'Public':v==='shared'?'Amis':'Privé'}
+function dbVisibility(v){return v==='friends'?'shared':v}
+function uiVisibility(v){return v==='shared'?'friends':v}
+function approximateCoordinate(value){return Math.round(Number(value)*100)/100}
+function safePhotoCoords(lat,lng,precision){return precision==='approximate'?{lat:approximateCoordinate(lat),lng:approximateCoordinate(lng)}:{lat:Number(lat),lng:Number(lng)}}
+function initMap(){
+ map=new maplibregl.Map({container:'map',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm',type:'raster',source:'osm'}]},center:[2.35,48.86],zoom:2,projection:'globe',pitch:0});
+ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+ map.on('contextmenu',e=>selectPoint(e.lngLat));
+ let timer;map.getCanvas().addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];timer=setTimeout(()=>{const r=map.getCanvas().getBoundingClientRect();selectPoint(map.unproject([t.clientX-r.left,t.clientY-r.top]))},650)},{passive:true});
+ ['touchend','touchmove','touchcancel'].forEach(n=>map.getCanvas().addEventListener(n,()=>clearTimeout(timer),{passive:true}));
+ map.on('load',()=>{map.resize();if(user)loadPhotos()});
+}
+function selectPoint(ll){draft={lat:ll.lat,lng:ll.lng};if(draftMarker)draftMarker.remove();draftMarker=new maplibregl.Marker({color:'#63b7ff',draggable:true}).setLngLat([ll.lng,ll.lat]).addTo(map);draftMarker.on('dragend',()=>{const p=draftMarker.getLngLat();draft={lat:p.lat,lng:p.lng};showCoords()});showCoords();openMemory()}
+function showCoords(){if(!draft){$('coords').textContent='Choisis un point';return}const p=safePhotoCoords(draft.lat,draft.lng,$('memPrecision').value);$('coords').textContent=`${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}${$('memPrecision').value==='approximate'?' (arrondies)':''}`}
+function openMemory(photo=null){
+ $('memoryModal').classList.remove('hidden');$('memoryModalTitle').textContent=photo?'Modifier le souvenir':'Créer un souvenir';$('memoryId').value=photo?.id||'';$('memTitle').value=photo?.title||'';$('memComment').value=photo?.comment||'';$('memDate').value=photo?.taken_on||'';$('memVisibility').value=uiVisibility(photo?.visibility||'private');$('memPrecision').value=photo?.location_precision||'approximate';$('memFiles').value='';setMsg('memMsg','');
+ if(photo){draft={lat:photo.lat,lng:photo.lng};if(draftMarker)draftMarker.remove();draftMarker=new maplibregl.Marker({color:'#63b7ff',draggable:true}).setLngLat([photo.lng,photo.lat]).addTo(map);draftMarker.on('dragend',()=>{let p=draftMarker.getLngLat();draft={lat:p.lat,lng:p.lng};showCoords()})}
+ showCoords();toggleShareChooser();
+}
+function closeMemory(){$('memoryModal').classList.add('hidden');if(draftMarker){draftMarker.remove();draftMarker=null}draft=null;$('memFiles').value=''}
+function toggleShareChooser(){const on=$('memVisibility').value==='friends';$('shareChooser').classList.toggle('hidden',!on);if(on)renderShareFriends()}
+$('memVisibility').onchange=toggleShareChooser;
+$('memPrecision').onchange=showCoords;
+async function signedUrl(path){const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(path,1800);if(error)throw error;return data.signedUrl}
+async function authRefresh(){
+ const {data:{session}}=await sb.auth.getSession();user=session?.user||null;
+ $('auth').classList.toggle('hidden',!!user);$('appPanel').classList.toggle('hidden',!user);$('logout').classList.toggle('hidden',!user);
+ if(user){await ensureProfile();$('who').textContent='@'+(profile?.username||'');await loadFriends();await Promise.all([loadPhotos(),loadNotifications(),loadGallery()]);}
+ else{$('who').textContent='';profile=null;friendRows=[];markers.forEach(m=>m.remove());markers=[]}
+}
+async function ensureProfile(){
+ const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(error){toast(error.message);return}
+ profile=data;$('profileName').textContent='@'+(data?.username||'');$('profileBio').value=data?.bio||'';
+ $('avatarPreview').src=data?.avatar_path?sb.storage.from('avatars').getPublicUrl(data.avatar_path).data.publicUrl:'./icon-192.png';
+}
+function canDisplay(p,acceptedIds){
+ if(p.user_id===user.id||p.visibility==='public')return true;
+ return p.visibility==='shared'&&acceptedIds.has(p.user_id);
+}
+async function loadPhotos(){
+ if(!user||!map||!map.loaded())return;
+ const filter=$('mapFilter').value;
+ let q=sb.from('photos').select('id,user_id,title,comment,taken_on,lat,lng,image_path,visibility,location_precision,created_at').order('created_at',{ascending:false}).limit(250);
+ if(filter==='mine')q=q.eq('user_id',user.id);
+ else if(filter==='friends'){const ids=friendRows.filter(f=>f.status==='accepted').map(f=>f.requester===user.id?f.addressee:f.requester);q=q.in('user_id',[user.id,...ids]);}
+ const {data,error}=await q;if(error){$('feed').textContent=error.message;return}
+ const acceptedIds=new Set(friendRows.filter(f=>f.status==='accepted').map(f=>f.requester===user.id?f.addressee:f.requester));
+ markers.forEach(m=>m.remove());markers=[];$('feed').innerHTML='';
+ const visible=(data||[]).filter(p=>canDisplay(p,acceptedIds));currentPhotos=visible;
+ for(const p of visible){
+  const color=p.visibility==='public'?'#9ca3af':p.visibility==='private'?'#63b7ff':'#69d5a3';
+  const m=new maplibregl.Marker({color}).setLngLat([p.lng,p.lat]).setPopup(new maplibregl.Popup().setHTML(`<strong>${esc(p.title)}</strong><br><span>${visibilityLabel(p.visibility)}</span>`)).addTo(map);markers.push(m);
+  const el=document.createElement('article');el.className='memory';el.innerHTML=`<strong>${esc(p.title)}</strong><div class="muted">${esc(p.taken_on||'Date non précisée')} · ${visibilityLabel(p.visibility)}</div><div>${esc(p.comment)}</div><button class="open">Ouvrir</button>`;
+  el.querySelector('.open').onclick=()=>showDetail(p);$('feed').append(el);
+ }
+ if(!visible.length)$('feed').textContent='Aucun souvenir pour ce filtre.';
+ $('profileCounts').textContent=`${visible.filter(p=>p.user_id===user.id).length} souvenirs visibles · ${friendRows.filter(f=>f.status==='accepted').length} amis`;
+}
+async function loadGallery(){
+ const {data,error}=await sb.from('photos').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+ if(error){$('gallery').textContent=error.message;return}
+ $('gallery').innerHTML='';
+ for(const p of data||[]){const d=document.createElement('div');d.className='memory';d.innerHTML=`<b>${esc(p.title)}</b><div class="muted">${esc(p.taken_on||'')}</div><button>Ouvrir</button>`;d.querySelector('button').onclick=()=>showDetail(p);$('gallery').append(d)}
+}
+async function showDetail(p){
+ $('detailTitle').textContent=p.title;$('detailBody').innerHTML='<div class="muted">Chargement…</div>';$('detailModal').classList.remove('hidden');
+ const {data:paths,error}=await sb.from('memory_images').select('id,image_path,position').eq('photo_id',p.id).order('position');
+ let images=[];if(!error)for(const x of paths||[]){try{images.push(await signedUrl(x.image_path))}catch{}}
+ if(!images.length&&p.image_path){try{images.push(await signedUrl(p.image_path))}catch{}}
+ $('detailBody').innerHTML=`<div class="thumbs">${images.map(u=>`<img src="${u}" alt="Photo du souvenir">`).join('')}</div><p>${esc(p.comment)}</p><p class="muted">${esc(p.taken_on||'')} · ${p.location_precision==='exact'?'Position exacte':'Position arrondie'}</p><div id="commentsBox"></div><div class="row"><input id="commentInput" maxlength="1000" placeholder="Écrire un commentaire…"><button id="postComment">Envoyer</button></div>`;
+ $('postComment').onclick=async()=>{const content=$('commentInput').value.trim();if(!content)return;const {error}=await sb.from('comments').insert({photo_id:p.id,user_id:user.id,content});toast(error?.message||'Commentaire envoyé');if(!error){$('commentInput').value='';await showComments(p.id)}};
+ await showComments(p.id);
+ const own=p.user_id===user.id;$('detailActions').innerHTML=`<button id="likeBtn">♡ J'aime</button><button id="reportBtn">Signaler</button>${own?'<button id="editBtn">Modifier</button><button id="deleteBtn" class="danger">Supprimer</button>':''}`;
+ $('likeBtn').onclick=async()=>{const {data,error}=await sb.from('likes').select('photo_id').eq('photo_id',p.id).eq('user_id',user.id).maybeSingle();if(error)return toast(error.message);const r=data?await sb.from('likes').delete().eq('photo_id',p.id).eq('user_id',user.id):await sb.from('likes').insert({photo_id:p.id,user_id:user.id});toast(r.error?.message||(data?'Like retiré':'Like ajouté'))};
+ $('reportBtn').onclick=async()=>{const reason=prompt('Pourquoi souhaites-tu signaler ce contenu ?');if(!reason)return;const {error}=await sb.from('reports').insert({reporter_id:user.id,photo_id:p.id,reason});toast(error?.message||'Signalement envoyé')};
+ if(own){
+  $('editBtn').onclick=()=>{$('detailModal').classList.add('hidden');openMemory(p)};
+  $('deleteBtn').onclick=async()=>{if(!confirm('Supprimer ce souvenir et ses photos ?'))return;const {error}=await sb.from('photos').delete().eq('id',p.id);toast(error?.message||'Souvenir supprimé');if(!error){$('detailModal').classList.add('hidden');await loadPhotos();await loadGallery()}};
+ }
+}
+async function showComments(pid){
+ const {data,error}=await sb.from('comments').select('id,user_id,content,created_at,profiles(username)').eq('photo_id',pid).order('created_at');
+ const box=$('commentsBox');if(!box)return;box.innerHTML='<strong>Commentaires</strong>';
+ if(error){box.textContent=error.message;return}
+ for(const c of data||[]){const d=document.createElement('div');d.className='memory small';d.textContent='@'+(c.profiles?.username||'membre')+' : '+c.content;
+  if(c.user_id===user.id){const b=document.createElement('button');b.textContent='Supprimer';b.onclick=async()=>{const {error}=await sb.from('comments').delete().eq('id',c.id);if(!error)showComments(pid);else toast(error.message)};d.append(b)}
+  box.append(d)
+ }
+}
+async function renderShareFriends(){
+ const box=$('shareFriends');box.innerHTML='';
+ const accepted=friendRows.filter(f=>f.status==='accepted');
+ let selected=new Set();
+ const photoId=$('memoryId').value;
+ if(photoId){
+  const {data,error}=await sb.from('photo_shares').select('friend_id').eq('photo_id',photoId);
+  if(!error)selected=new Set((data||[]).map(x=>x.friend_id));
+ }
+ for(const f of accepted){
+  const id=f.requester===user.id?f.addressee:f.requester;
+  const name=f.requester===user.id?f.addressee_profile?.username:f.requester_profile?.username;
+  const l=document.createElement('label');
+  l.innerHTML=`<span><input type="checkbox" value="${esc(id)}" style="width:auto"> @${esc(name||'ami')}</span>`;
+  l.querySelector('input').checked=selected.has(id);box.append(l)
+ }
+ if(!accepted.length)box.textContent='Ajoute des amis pour partager.'
+}
+async function saveMemory(){
+ if(!draft){setMsg('memMsg','Choisis une position sur le globe.',true);return}
+ const title=$('memTitle').value.trim();if(!title){setMsg('memMsg','Le titre est obligatoire.',true);return}
+ const id=$('memoryId').value,visibility=dbVisibility($('memVisibility').value),precision=$('memPrecision').value,files=[...$('memFiles').files];
+ const selectedFriendIds=[...$('shareFriends').querySelectorAll('input:checked')].map(x=>x.value);
+ if(visibility==='shared'&&!selectedFriendIds.length){setMsg('memMsg','Choisis au moins un ami pour partager ce souvenir.',true);return}
+ $('saveMemory').disabled=true;
+ const uploaded=[];
+ try{
+  if(files.length>6)throw Error('Maximum 6 photos par souvenir.');
+  for(const f of files){if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10*1024*1024)throw Error('Photos JPEG, PNG ou WebP de 10 Mo maximum.')}
+  const coords=safePhotoCoords(draft.lat,draft.lng,precision);
+  const paths=[];
+  for(const f of files){
+   const ext=f.type==='image/jpeg'?'jpg':f.type.split('/')[1];
+   const path=`${user.id}/${crypto.randomUUID()}.${ext}`;
+   const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type});
+   if(up.error)throw up.error;uploaded.push(path);paths.push(path);
+  }
+  const payload={user_id:user.id,title,comment:$('memComment').value.trim(),taken_on:$('memDate').value||null,lat:coords.lat,lng:coords.lng,visibility,location_precision:precision};
+  if(paths.length)payload.image_path=paths[0];
+  let result=id?await sb.from('photos').update(payload).eq('id',id).eq('user_id',user.id).select().single():await sb.from('photos').insert({...payload,image_path:paths[0]||''}).select().single();
+  if(result.error)throw result.error;
+  const photo=result.data;
+  if(paths.length){
+   if(id){const del=await sb.from('memory_images').delete().eq('photo_id',photo.id);if(del.error)throw del.error}
+   const rows=paths.map((path,i)=>({photo_id:photo.id,image_path:path,position:i}));
+   const ins=await sb.from('memory_images').insert(rows);if(ins.error)throw ins.error;
+  }
+  const clearShares=await sb.from('photo_shares').delete().eq('photo_id',photo.id);
+  if(clearShares.error)throw clearShares.error;
+  if(visibility==='shared'){
+   const sh=await sb.from('photo_shares').insert(selectedFriendIds.map(friend_id=>({photo_id:photo.id,friend_id,user_id:user.id})));
+   if(sh.error)throw sh.error;
+  }
+  closeMemory();toast(id?'Souvenir modifié':'Souvenir enregistré');await loadPhotos();await loadGallery();
+ }catch(e){
+  setMsg('memMsg',e.message||'Erreur pendant l’enregistrement.',true);
+  if(uploaded.length)console.warn('Fichiers téléversés à vérifier après erreur:',uploaded);
+ }finally{$('saveMemory').disabled=false}
+}
+async function loadFriends(){
+ const {data,error}=await sb.from('friendships')
+  .select('id,status,requester,addressee,requester_profile:profiles!friendships_requester_fkey(username),addressee_profile:profiles!friendships_addressee_fkey(username)')
+  .or(`requester.eq.${user.id},addressee.eq.${user.id}`);
+ if(error){$('friends').textContent=error.message;return}
+ friendRows=data||[];$('friends').innerHTML='';$('friendRequests').innerHTML='<strong>Demandes reçues</strong>';
+ for(const f of friendRows){
+  const incoming=f.addressee===user.id&&f.status==='pending';
+  const name=f.requester===user.id?f.addressee_profile?.username:f.requester_profile?.username;
+  const d=document.createElement('div');d.className='friendrow';const label=document.createElement('span');label.textContent='@'+(name||'membre')+' · '+f.status;d.append(label);
+  if(incoming){for(const [v,t] of [['accepted','Accepter'],['rejected','Refuser']]){const b=document.createElement('button');b.textContent=t;b.onclick=async()=>{const {error}=await sb.from('friendships').update({status:v}).eq('id',f.id);toast(error?.message||'Demande mise à jour');await loadFriends();await loadPhotos()};d.append(b)}}
+  else if(f.status==='accepted'){const b=document.createElement('button');b.textContent='Retirer';b.onclick=async()=>{const {error}=await sb.from('friendships').delete().eq('id',f.id);toast(error?.message||'Ami retiré');await loadFriends();await loadPhotos()};d.append(b)}
+  (incoming?$('friendRequests'):$('friends')).append(d)
+ }
+}
+async function loadNotifications(){
+ const {data,error}=await sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(40);
+ if(error){$('notifications').textContent=error.message;return}
+ $('notifications').innerHTML='';
+ for(const n of data||[]){const d=document.createElement('div');d.className='memory';d.textContent=n.message||n.type||'Notification';$('notifications').append(d)}
+ if(!data?.length)$('notifications').textContent='Aucune notification pour le moment.'
+}
+$('login').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});setMsg('authMsg',error?.message||'Connecté.',!!error);if(!error)await authRefresh()};
+$('signup').onclick=async()=>{
+ const name=$('username').value.trim();
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(name)){setMsg('authMsg','Pseudonyme de 3 à 20 caractères (lettres, chiffres, _).',true);return}
+ if($('password').value.length<8){setMsg('authMsg','Choisis un mot de passe de 8 caractères minimum.',true);return}
+ const {data,error}=await sb.auth.signUp({email:$('email').value,password:$('password').value,options:{data:{username:name}}});
+ setMsg('authMsg',error?.message||(data.session?'Compte créé.':'Consulte tes e-mails pour confirmer le compte.'),!!error);if(!error&&data.session)await authRefresh()
+};
+$('reset').onclick=async()=>{if(!$('email').value.trim())return setMsg('authMsg','Saisis ton adresse e-mail.',true);const {error}=await sb.auth.resetPasswordForEmail($('email').value,{redirectTo:location.origin});setMsg('authMsg',error?.message||'Si ce compte existe, un e-mail a été envoyé.',!!error)};
+$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('newMemory').onclick=()=>{if(!user)return;selectPoint(map.getCenter())};
+$('closeMemory').onclick=$('cancelMemory').onclick=closeMemory;
+$('saveMemory').onclick=saveMemory;
+$('closeDetail').onclick=()=>$('detailModal').classList.add('hidden');
+$('mapFilter').onchange=loadPhotos;
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));$('tab-'+b.dataset.tab).classList.add('active')});
+$('searchBtn').onclick=async()=>{const q=$('placeSearch').value.trim();if(!q)return;try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));if(!r.ok)throw Error('Recherche indisponible');const d=await r.json();if(!d.length)throw Error('Lieu introuvable');map.flyTo({center:[+d[0].lon,+d[0].lat],zoom:8})}catch(e){toast(e.message)}};
+$('placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('searchBtn').click()});
+$('compass').onclick=()=>map.easeTo({bearing:0,pitch:0,duration:700});
+$('sendFriend').onclick=async()=>{
+ const name=$('friendUsername').value.trim();if(!name)return toast('Saisis un pseudonyme.');
+ const {data:p,error:pe}=await sb.from('profiles').select('id').eq('username',name).maybeSingle();
+ if(pe||!p){toast('Pseudonyme introuvable');return}if(p.id===user.id){toast('Tu ne peux pas t’ajouter toi-même.');return}
+ const {error}=await sb.from('friendships').insert({requester:user.id,addressee:p.id,status:'pending'});
+ toast(error?.message||'Demande envoyée');if(!error){$('friendUsername').value='';await loadFriends()}
+};
+$('saveProfile').onclick=async()=>{
+ const patch={bio:$('profileBio').value.trim()};const file=$('avatarFile').files[0];
+ if(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)return toast('Choisis un avatar JPEG, PNG ou WebP de 5 Mo maximum.');const ext=file.type==='image/jpeg'?'jpg':file.type.split('/')[1];const path=`${user.id}/avatar-${crypto.randomUUID()}.${ext}`;const up=await sb.storage.from('avatars').upload(path,file,{upsert:false,contentType:file.type});if(up.error)return toast(up.error.message);patch.avatar_path=path}
+ const {error}=await sb.from('profiles').update(patch).eq('id',user.id);toast(error?.message||'Profil enregistré');if(!error){$('avatarFile').value='';await ensureProfile()}
+};
+$('readAll').onclick=async()=>{const {error}=await sb.from('notifications').update({is_read:true}).eq('user_id',user.id);toast(error?.message||'Notifications marquées comme lues');loadNotifications()};
+$('enablePush').onclick=async()=>{if(!('Notification'in window)||!('serviceWorker'in navigator)){toast('Notifications non prises en charge sur cet appareil.');return}const permission=await Notification.requestPermission();toast(permission==='granted'?'Autorisation accordée. Le serveur push doit encore être configuré.':'Autorisation non accordée.')};
+$('exportData').onclick=async()=>{
+ const {data,error}=await sb.from('photos').select('*').eq('user_id',user.id);
+ if(error)return toast(error.message);
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='gpgraff-mes-souvenirs.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
+$('deleteAccount').onclick=async()=>{
+ if(!confirm('Cette action est irréversible. Continuer ?'))return;
+ const {data:{session}}=await sb.auth.getSession();if(!session)return toast('Reconnecte-toi pour continuer.');
+ try{const r=await fetch(SUPABASE_URL+'/functions/v1/delete-account',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'}});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||j.message||'La fonction serveur a refusé la demande.');toast(j.message||'Demande traitée par le serveur.')}
+ catch(e){toast(e.message||'Fonction de suppression indisponible.')}
+};
+sb.auth.onAuthStateChange(()=>setTimeout(()=>authRefresh().catch(e=>toast(e.message)),0));
+initMap();authRefresh().catch(e=>toast(e.message));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
