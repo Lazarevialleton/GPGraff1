@@ -62,7 +62,7 @@ async function authRefresh(){
  $('auth').classList.toggle('hidden',!!user);$('appPanel').classList.toggle('hidden',!user);$('logout').classList.toggle('hidden',!user);
  if(user){await ensureProfile();$('who').textContent='@'+(profile?.username||'');await loadFriends();await Promise.all([loadPhotos(),loadNotifications(),loadGallery()]);}
 }
-async function ensureProfile(){const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error){toast(error.message);return}profile=data;$('profileName').textContent='@'+(data?.username||'');$('profileBio').value=data?.bio||'';$('avatarPreview').src=data?.avatar_path?await signedUrl(data.avatar_path).catch(()=> './icon-192.png'):'./icon-192.png';}
+async function ensureProfile(){const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error){toast(error.message);return}profile=data;$('profileName').textContent='@'+(data?.username||'');$('avatarPreview').src=data?.avatar_path?sb.storage.from('avatars').getPublicUrl(data.avatar_path).data.publicUrl:'./icon-192.png';}
 function canDisplay(p){if(p.user_id===user.id||p.visibility==='public')return true;if(p.visibility==='friends')return friendRows.some(f=>f.status==='accepted'&&(f.requester_id===p.user_id||f.addressee_id===p.user_id));return false}
 async function loadPhotos(){
  if(!user||!map||!map.loaded())return;
